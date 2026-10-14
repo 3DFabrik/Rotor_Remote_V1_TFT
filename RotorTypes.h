@@ -1,7 +1,7 @@
 #pragma once
 
 #ifndef FW_VERSION
-#define FW_VERSION "08.10.2026 07:10"
+#define FW_VERSION "14.10.2026 06:40"
 #endif
 
 // Serial trace for network diagnosis, active only while Debug is on in the System menu.

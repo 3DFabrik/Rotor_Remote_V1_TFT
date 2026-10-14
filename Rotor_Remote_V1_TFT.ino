@@ -192,7 +192,7 @@ int command_old = 0;       // used to detect if the command has changed
 int stucktime = 0;         // increases once per display cycle if the expected angle change has not happened
 int stop_stucktime = 3;    // When elapsed the rotator power gets switched off
 float degpersec = 3;       // expected degree per second that the rotor should do when running free (measured roughly 6.5°/s)
-String btName = "";        // holds the name of the bluetooth link
+String btName = "";        // rotor name: web header, Bluetooth and OTA hostname
 
 const char *linkModeLabel();
 const char *wifiStateLabel();
@@ -808,15 +808,19 @@ void SerComm(char *buffer) {
     return;  // Wir sind hier fertig
   }
 
-  // New bluetooth name detected <N>
-  if (buffer[0] == 'N') {                                                      // Überprüfen, ob das Eingabekommando mit "N" beginnt und maximal 15 Zeichen lang ist
-    char commandString[16];                                                    // Größe 16 für das "N"-Kommando (15 Zeichen + 1 für den Nullterminator)
-    strncpy(commandString, buffer + 1, 15);                                    // Kopiere maximal 15 Zeichen
-    commandString[15] = '\0';                                                  // Sicherstellen, dass der String terminiert wird
-    preferences.putString("name", commandString);                              // Speichere den String in den Preferences
-    Serial.println("New BT-Name stored as: '" + String(commandString) + "'");  // Informiere den User was gerade passiert ist
-    PrintStoredSetup();                                                        // Und der Vollständigkeit halber hier noch mal alle gespeicherten Variablen für den User
-    return;                                                                    // Wir sind hier fertig
+  // New rotor name detected <N>
+  if (buffer[0] == 'N') {                                                         // Überprüfen, ob das Eingabekommando mit "N" beginnt und maximal 15 Zeichen lang ist
+    char commandString[16];                                                       // Größe 16 für das "N"-Kommando (15 Zeichen + 1 für den Nullterminator)
+    strncpy(commandString, buffer + 1, 15);                                       // Kopiere maximal 15 Zeichen
+    commandString[15] = '\0';                                                     // Sicherstellen, dass der String terminiert wird
+    preferences.putString("name", commandString);                                 // Speichere den String in den Preferences
+    Serial.println("New Rotor name stored as: '" + String(commandString) + "'");  // Informiere den User was gerade passiert ist
+    if (btName != commandString) {
+      btName = commandString;
+      restartBluetooth();
+    }
+    PrintStoredSetup();  // Und der Vollständigkeit halber hier noch mal alle gespeicherten Variablen für den User
+    return;              // Wir sind hier fertig
   }
 
   //  if a new angle is received
@@ -1017,7 +1021,7 @@ void PrintStoredSetup() {
   replyBoth("Maximum position value: " + String(az_max_digit) + " digits");
   replyBoth("Minimum position value: " + String(az_min_digit) + " digits");
   replyBoth("Rotor overshoot value : " + String(a_overshoot) + "'");
-  replyBoth("Bluetooth Name        : " + btName);
+  replyBoth("Rotor name            : " + btName);
   replyBoth("Link mode             : " + String(linkModeLabel()));
   replyBoth("WLAN SSID             : " + wifiSsid);
   replyBoth("WLAN IP mode          : " + String(ipMode ? "static" : "DHCP"));

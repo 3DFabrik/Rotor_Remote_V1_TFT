@@ -145,6 +145,7 @@ bool otaIsBusy() {
   "body{font-family:sans-serif;background:#111;color:#eee;margin:0}" \
   "header{background:#1a2332;padding:16px 20px;border-bottom:1px solid #345}" \
   "header h1{margin:0;font-size:22px;color:#6cf}" \
+  "header h1 .nm{color:#ccc;font-weight:normal;margin-left:12px}" \
   ".ver{color:#9ab;margin-top:6px;font-size:14px}" \
   "nav{margin-top:14px}" \
   "nav a{color:#9ab;margin-right:18px;text-decoration:none}" \
@@ -179,12 +180,12 @@ bool otaIsBusy() {
   "<!DOCTYPE html><html><head><meta charset='utf-8'>" \
   "<meta name='viewport' content='width=device-width,initial-scale=1'>" \
   "<title>RotorRemote</title><style>" PAGE_CSS "</style></head><body>" \
-  "<header><h1>RotorRemote</h1><div class='ver'>Firmware <span id='ver'>-</span></div>" \
+  "<header><h1>RotorRemote<span id='nm' class='nm'></span></h1><div class='ver'>Firmware <span id='ver'>-</span></div>" \
   "<nav>" NAV "</nav></header><main>"
 
 // Served from flash so no heap is needed to build the page.
 static const char HOME_PAGE[] PROGMEM =
-  PAGE_HEAD("<a class='on' href='/'>Home</a><a href='/wavelog'>Wavelog</a><a href='/update'>Update</a>")
+  PAGE_HEAD("<a class='on' href='/'>Home</a><a href='/wavelog'>Wavelog</a><a href='/setup'>Setup</a><a href='/update'>Update</a>")
   "<p>rotctld: <span id='addr'>-</span> <span id='badge' class='badge'>no client</span></p>"
   "<div class='top'><div class='cards'>"
   "<div class='card'><h2>Azimuth</h2><div class='big' id='az'>-</div></div>"
@@ -218,7 +219,9 @@ static const char HOME_PAGE[] PROGMEM =
   "ndl.setAttribute('transform','rotate('+s.az+' 100 100)');"
   "if(s.auto){tg.setAttribute('visibility','visible');tg.setAttribute('transform','rotate('+s.target+' 100 100)');}"
   "else tg.setAttribute('visibility','hidden');"
-  "ver.textContent=s.ver;addr.textContent=s.ip+':'+s.port;hp.textContent=s.heap;"
+  "ver.textContent=s.ver;nm.textContent=s.name||'';"
+  "document.title=s.name?('RotorRemote '+s.name):'RotorRemote';"
+  "addr.textContent=s.ip+':'+s.port;hp.textContent=s.heap;"
   "const el=log;el.innerHTML='';"
   "(s.log||[]).forEach(t=>el.add(new Option(t)));"
   "if(el.options.length)el.selectedIndex=el.options.length-1;"
@@ -277,7 +280,7 @@ static const char HOME_PAGE[] PROGMEM =
   "</script></main></body></html>";
 
 static const char UPDATE_PAGE[] PROGMEM =
-  PAGE_HEAD("<a href='/'>Home</a><a href='/wavelog'>Wavelog</a><a class='on' href='/update'>Update</a>")
+  PAGE_HEAD("<a href='/'>Home</a><a href='/wavelog'>Wavelog</a><a href='/setup'>Setup</a><a class='on' href='/update'>Update</a>")
   "<h2>Firmware update</h2>"
   "<p>Use <strong>RotorRemote_ota.bin</strong> (app image). Do not upload the USB merged <strong>RotorRemote.bin</strong>.</p>"
   "<form method='POST' action='/update' enctype='multipart/form-data'>"
@@ -286,11 +289,12 @@ static const char UPDATE_PAGE[] PROGMEM =
   "<p class='note'>Leave the home page before flashing: it polls the controller. "
   "The display switches to Updating when the file transfer starts. "
   "The controller restarts after a successful update.</p>"
-  "<script>fetch('/status').then(r=>r.json()).then(s=>{document.getElementById('ver').textContent=s.ver}).catch(()=>{});</script>"
+  "<script>fetch('/status').then(r=>r.json()).then(s=>{ver.textContent=s.ver;nm.textContent=s.name||'';"
+  "document.title=s.name?('RotorRemote '+s.name):'RotorRemote';}).catch(()=>{});</script>"
   "</main></body></html>";
 
 static const char WAVELOG_PAGE[] PROGMEM =
-  PAGE_HEAD("<a href='/'>Home</a><a class='on' href='/wavelog'>Wavelog</a><a href='/update'>Update</a>")
+  PAGE_HEAD("<a href='/'>Home</a><a class='on' href='/wavelog'>Wavelog</a><a href='/setup'>Setup</a><a href='/update'>Update</a>")
   "<h2>Wavelog</h2>"
   "<p class='note'>Used on the Home page to find a callsign and turn the rotor towards it. "
   "In Wavelog create an <strong>API v2 token</strong> (user menu, API) with the scopes <strong>lookup:read</strong> and "
@@ -302,7 +306,8 @@ static const char WAVELOG_PAGE[] PROGMEM =
   "<p><button id='sv' class='btn' type='button'>Save</button> <button id='ts' class='btn' type='button'>Test</button> "
   "<span id='wm' class='note'></span></p>"
   "<script>"
-  "fetch('/status').then(r=>r.json()).then(s=>{ver.textContent=s.ver}).catch(()=>{});"
+  "fetch('/status').then(r=>r.json()).then(s=>{ver.textContent=s.ver;nm.textContent=s.name||'';"
+  "document.title=s.name?('RotorRemote '+s.name):'RotorRemote';}).catch(()=>{});"
   "fetch('/wl.json',{cache:'no-store'}).then(r=>r.json()).then(s=>{wu.value=s.url;wk.value=s.key;wloc.value=s.loc;}).catch(()=>{});"
   "sv.onclick=async()=>{try{const b='url='+encodeURIComponent(wu.value.trim())+'&key='+encodeURIComponent(wk.value.trim())"
   "+'&loc='+encodeURIComponent(wloc.value.trim());"
@@ -319,6 +324,23 @@ static const char WAVELOG_PAGE[] PROGMEM =
   "try{await wl(S,'lookup?callsign=DL1ABC&detail=basic');out.push('lookup ok');}catch(e){out.push('lookup: '+e.message);}"
   "wm.textContent=out.join(', ');}"
   "catch(e){wm.textContent='failed: '+e.message+(e instanceof TypeError?' (URL or network)':'');}};"
+  "</script></main></body></html>";
+
+static const char SETUP_PAGE[] PROGMEM =
+  PAGE_HEAD("<a href='/'>Home</a><a href='/wavelog'>Wavelog</a><a class='on' href='/setup'>Setup</a><a href='/update'>Update</a>")
+  "<h2>Rotor name</h2>"
+  "<p class='note'>Shown next to RotorRemote in the header and in the browser tab. "
+  "This is also the Bluetooth name. On the controller it is under Setup, Bluetooth, Rotor name. "
+  "At most 15 characters. Saving restarts Bluetooth. The update hostname changes the next time Wi-Fi starts.</p>"
+  "<p>Name<br><input id='rn' class='tx' type='text' maxlength='15' autocomplete='off' spellcheck='false'></p>"
+  "<p><button id='sv' class='btn' type='button'>Save</button> <span id='rm' class='note'></span></p>"
+  "<script>"
+  "fetch('/status').then(r=>r.json()).then(s=>{ver.textContent=s.ver;nm.textContent=s.name||'';"
+  "document.title=s.name?('RotorRemote '+s.name):'RotorRemote';rn.value=s.name||'';}).catch(()=>{});"
+  "sv.onclick=async()=>{try{const r=await fetch('/name',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},"
+  "body:'name='+encodeURIComponent(rn.value)});if(!r.ok){rm.textContent='rejected';return;}"
+  "nm.textContent=rn.value;document.title=rn.value?('RotorRemote '+rn.value):'RotorRemote';rm.textContent='saved';}"
+  "catch(e){rm.textContent='no answer';}};"
   "</script></main></body></html>";
 
 static char statusJson[3072];
@@ -390,7 +412,9 @@ static size_t buildStatusJson() {
   n = statusAdd(n, "\",\"port\":");
   snprintf(num, sizeof(num), "%d", rotPort);
   n = statusAdd(n, num);
-  n = statusAdd(n, ",\"log\":[");
+  n = statusAdd(n, ",\"name\":\"");
+  n = statusAddEsc(n, btName.c_str());
+  n = statusAdd(n, "\",\"log\":[");
   int start = (webLogHead + WEB_LOG_N - webLogCount) % WEB_LOG_N;
   for (int i = 0; i < webLogCount; i++) {
     if (i) n = statusAdd(n, ",");
@@ -533,6 +557,25 @@ static void otaBegin() {
     preferences.putString("wl_key", key);
     preferences.putString("wl_loc", loc);
     webLog("web", "wavelog settings saved");
+    httpOta.send(200, "text/plain", "ok");
+  });
+
+  httpOta.on("/setup", HTTP_GET, []() {
+    httpOta.send_P(200, "text/html", SETUP_PAGE);
+  });
+
+  httpOta.on("/name", HTTP_POST, []() {
+    String name = httpOta.arg("name");
+    if (!wlPlain(name, 15, " -_.,:;!?@#%&*+=/")) {
+      httpOta.send(400, "text/plain", "rejected");
+      return;
+    }
+    if (name != btName) {
+      btName = name;
+      preferences.putString("name", btName);
+      restartBluetooth();
+      webLog("web", "rotor name saved");
+    }
     httpOta.send(200, "text/plain", "ok");
   });
 

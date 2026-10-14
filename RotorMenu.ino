@@ -263,7 +263,7 @@ static const char *menuTitle() {
     case MP_SYS: return "System";
     case MP_CHAR:
       if (editTarget == ED_PASS) return "Password";
-      if (editTarget == ED_BTNAME) return "BT name";
+      if (editTarget == ED_BTNAME) return "Rotor name";
       return "SSID";
     case MP_OCTET:
       if (octTarget == OCT_GW) return "Gateway";
@@ -376,7 +376,7 @@ static void menuLabel(int i, char *buf, size_t n) {
     case MP_BT:
       switch (i) {
         case 0: snprintf(buf, n, "Bluetooth: %s%s", linkEffectiveMode() == LINK_BT ? "On" : "Off", linkPendingMode >= 0 ? " (restart)" : ""); break;
-        case 1: snprintf(buf, n, "Name: %s", btName.c_str()); break;
+        case 1: snprintf(buf, n, "Rotor name: %s", btName.c_str()); break;
         case 2: snprintf(buf, n, "Back"); break;
       }
       break;
@@ -460,7 +460,7 @@ static const char *menuHelp(int i) {  // '|' splits two lines; pages with up to 
   static const char *const setup[] = {
     "Pick Bluetooth or Wi-Fi, never both.|The unit restarts when you leave.",
     "Network name, password, address|and the rotctld port.",
-    "Turn Bluetooth on or off and set|the device name.",
+    "Turn Bluetooth on or off and set|the rotor name.",
     "Set the end stops and overshoot.|Cal run finds both stops itself.",
     "Version, spike filter, debug log|and restart.",
     "Return to the main screen."};
@@ -470,7 +470,7 @@ static const char *menuHelp(int i) {  // '|' splits two lines; pages with up to 
     "Save settings and connect now", "Return to the setup menu"};
   static const char *const bt[] = {
     "Switches the radio. Wi-Fi and BT|cannot run at the same time.",
-    "Name shown when pairing the|controller with a phone or PC.",
+    "Shown next to RotorRemote on the|web, and when pairing by Bluetooth.",
     "Return to the setup menu."};
   static const char *const cal[] = {
     "Raw ADC, median and speed", "Runs until you select it again", "Runs until you select it again",
